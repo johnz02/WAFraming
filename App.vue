@@ -6,9 +6,9 @@ import fixing from './fixing.webp'
 import flooring from './flooring.webp'
 const services=[
  {name:'Steel Wall Frames & Roof Trusses',lines:['Steel Wall Frames','& Roof Trusses'],tag:'Steel Trusses',image:blue,summary:'We install lightweight steel frames and roof trusses across Perth.',items:[
- ['Steel Wall Frames','Set-out and installation of light gauge steel wall frames.'],
- ['Roof Trusses','Positioning and fixing steel roof trusses to the project plans.'],
- ['Bracing & Tie-Downs','Fitting the bracing and connections specified for each frame.']]},
+ ['Steel Wall Frames','We set out load-bearing walls and non-load-bearing partitions to suit the floor plan. We check frame dimensions, door and window openings, and alignment as we assemble each prefabricated section.'],
+ ['Custom Roof Trusses','We work with your design team and engineers to coordinate fabrication for the roof shape and spans on your plans. Lightweight steel trusses arrive ready to lift into position, reducing on-site cutting and assembly.'],
+ ['Bracing & Tie-Downs','We install the specified wall bracing, roof bracing and tie-downs. Before handover, we check the connections between the roof, wall frames and supporting structure against the engineering drawings.']]},
  {name:'Carpentry & Joinery',lines:['Carpentry','& Joinery'],tag:'Fixing Carpentry',image:fixing,summary:'We fit doors and trims, build custom stairs and install made-to-measure cabinetry.',items:[
  ['Fixing & Finishing Carpentry','Internal doors, window and door frames, skirting boards, architraves and wall linings.'],
  ['Custom Timber Staircases','Stair construction and cladding, including treads, handrails and balustrades.'],
@@ -18,6 +18,12 @@ const services=[
  ['Premium Carpeting','Acoustic carpet tiles and broadloom carpet for homes and commercial spaces.'],
  ['Tile Installation','Porcelain, ceramic and natural stone tiling for walls and floors, including wet areas.']]}
 ]
+function toggleService(i){
+ expanded.value=expanded.value===i ? -1 : i
+ if(expanded.value===0){
+   requestAnimationFrame(()=>document.getElementById('scope-0').scrollIntoView({block:'start'}))
+ }
+}
 function move(direction){slide.value=(slide.value+direction+services.length)%services.length}
 function swipe(e){
  const dx=startX-e.changedTouches[0].clientX
@@ -72,13 +78,34 @@ onMounted(()=>{
 <section id="services" class="light blockpad">
 <div class="wrap reveal"><div class="eyebrow">Our services</div><h2>What we do<i>.</i></h2>
 <div class="grid md:grid-cols-3 gap-10 md:gap-7 items-start">
-<article class="reveal" :style="{'--i':i}" v-for="(s,i) in services" :key="s.name">
-<button class="text-left w-full group" @click="expanded=expanded===i?-1:i" :aria-expanded="expanded===i">
+<template v-for="(s,i) in services" :key="s.name">
+<article class="reveal" :style="{'--i':i}">
+<button class="text-left w-full group" :aria-controls="'scope-'+i" @click="toggleService(i)" :aria-expanded="expanded===i">
 <div class="photo overflow-hidden"><span>0{{i+1}}</span><img class="w-full aspect-[1.55] object-cover transition-transform duration-700 group-hover:scale-105" :src="s.image" alt=""></div>
 <div class="flex items-center justify-between mt-6"><h3>{{s.name}}</h3><Plus class="shrink-0 transition-transform" :class="{'rotate-45':expanded===i}"/></div><p class="scope">{{s.items.map(row=>row[0]).join(" · ")}}</p><span class="more">{{expanded===i?"Hide details":"View details"}} <ArrowDown :size="16"/></span>
 </button>
-<div class="details" :aria-hidden="expanded!==i" :class="{open:expanded===i}"><ul class="overflow-hidden"><li v-for="([title,copy],j) in s.items" :style="{'--j':j}" :key="title"><strong>{{title}}</strong><p>{{copy}}</p></li></ul></div>
+<div v-if="i" :id="'scope-'+i" class="details" :aria-hidden="expanded!==i" :class="{open:expanded===i}"><ul class="overflow-hidden"><li v-for="([title,copy],j) in s.items" :style="{'--j':j}" :key="title"><strong>{{title}}</strong><p>{{copy}}</p></li></ul></div>
 </article>
+<div v-if="i===0" id="scope-0" class="details steel-panel md:col-span-3 md:order-last" :class="{open:expanded===0}" :inert="expanded!==0">
+<div class="overflow-hidden">
+<div class="steel-inner">
+<div class="eyebrow">Light gauge steel</div>
+<h4>Wall and roof installation<i>.</i></h4>
+<p class="lead">We install light gauge steel framing for new builds and renovations across Perth, from individual homes to commercial projects.</p>
+<ul class="grid md:grid-cols-3 gap-6 md:gap-9">
+<li v-for="([title,copy],j) in s.items" :key="title" :style="{'--j':j}">
+<span>0{{j+1}}</span><h5>{{title}}</h5><p>{{copy}}</p>
+</li>
+</ul>
+<div class="handover">
+<div><h5>From plans to handover</h5>
+<p>For complex layouts or staged renovations, we review the drawings with you before fabrication, agree on delivery dates and sequence the work around other trades. We keep you updated through installation and walk you through the finished frame.</p></div>
+<a href="#contact" class="btn small">Discuss your build <ArrowUpRight :size="18"/></a>
+</div>
+</div>
+</div>
+</div>
+</template>
 </div></div>
 </section>
 <section id="about" class="blockpad">
@@ -101,4 +128,5 @@ onMounted(()=>{
 </main>
 <footer class="wrap py-8 flex justify-between items-center text-sm">© 2026 WA Framing<a class="flex gap-2" href="#home">Back to top <ArrowUp :size="18"/></a></footer>
 </template>
+
 
