@@ -1,4 +1,4 @@
-name: Build and publish
+name: WA Framing build
 on:
   push:
     branches: [main]
@@ -6,10 +6,10 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: wa-framing-production
-  cancel-in-progress: false
+  group: wa-framing-main
+  cancel-in-progress: true
 jobs:
-  website:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -20,33 +20,54 @@ jobs:
         with:
           node-version: 24
       - run: npm ci --no-audit --no-fund
-      - run: npm run build && test -s dist/index.html
-      - name: Publish static page to SiteGround
-        if: github.ref == 'refs/heads/main' && vars.SG_DEPLOY == 'true'
-        env:
-          HOST: ${{ secrets.SG_HOST }}
-          LOGIN: ${{ secrets.SG_USER }}
-          KEY: ${{ secrets.SG_KEY }}
-          KNOWN: ${{ secrets.SG_KNOWN_HOSTS }}
-          TARGET: ${{ secrets.SG_DIR }}
-          SG_PASSPHRASE: ${{ secrets.SG_PASSPHRASE }}
+      - run: npm run build
+      - name: Verify standalone page
+        working-directory: dist
         run: |
           set -euo pipefail
-          [[ "$HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ && "$LOGIN" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$ ]]
-          [[ "$TARGET" =~ ^/[a-zA-Z0-9_./-]+$ && "$TARGET" != *..* ]]
-          umask 077
-          tmp=$(mktemp -d)
-          eval "$(ssh-agent -s)"
-          trap 'ssh-agent -k >/dev/null; rm -f "$tmp/ask" "$tmp/hosts"; rmdir "$tmp"' EXIT
-          printf '%s\n' "$KNOWN" > "$tmp/hosts"
-          printf '%s\n' '#!/bin/sh' 'printf "%s\n" "$SG_PASSPHRASE"' > "$tmp/ask"
-          chmod 700 "$tmp/ask"
-          export SSH_ASKPASS="$tmp/ask" SSH_ASKPASS_REQUIRE=force
-          printf '%s\n' "$KEY" | tr -d '\r' | ssh-add -
-          unset KEY SG_PASSPHRASE
-          sftp -b - -P 18765 -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$tmp/hosts" "$LOGIN@$HOST" <<EOF
-          cd "$TARGET"
-          put dist/index.html .wa-$GITHUB_RUN_ID.tmp
-          chmod 644 .wa-$GITHUB_RUN_ID.tmp
-          rename .wa-$GITHUB_RUN_ID.tmp index.html
-          EOF
+          test -s index.html
+          grep -Fq 'mailto:admin@waframing.com.au' index.html
+          if grep -Eq 'hello@example.com|/assets/|src="/main.js"' index.html; then exit 1; fi
+          sha256sum index.html > index.sha256
+          sha256sum -c index.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WAFraming
+          path: |
+            dist/index.html
+            dist/index.sha256
+          if-no-files-found: error
+          retention-days: 14
+  prepare-site:
+    needs: build
+    if: github.ref == 'refs/heads/main' && vars.SG_EXPORT == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: WAFraming
+          path: export
+      - name: Update static files on the site branch
+        working-directory: export
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha256sum -c index.sha256
+          git init -b site
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          gh auth setup-git
+          if git ls-remote --exit-code origin refs/heads/site; then
+            git fetch --depth=1 origin refs/heads/site
+            git reset --mixed FETCH_HEAD
+          fi
+          git add index.html index.sha256
+          if ! git diff --cached --quiet; then
+            git commit -m "Build $GITHUB_SHA"
+            git push origin HEAD:refs/heads/site
+          fi

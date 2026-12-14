@@ -140,13 +140,11 @@ onMounted(()=>{
 <section id="contact" class="blockpad"><div class="wrap reveal">
 <div class="eyebrow">Contact</div><h2>Get in touch<i>.</i></h2>
 <p>For a quote, include your suburb, plans and preferred start date.</p>
-<div class="grid md:grid-cols-[1fr_1fr_1.6fr] gap-7 mt-14">
+<div class="grid lg:grid-cols-[0.8fr_1.35fr_1.6fr] gap-7 mt-14">
 <div><small>Phone · Placeholder</small>04XX XXX XXX</div>
-<div><small>Email · Placeholder</small>hello@example.com</div>
+<div><small>Email</small><a class="hover:underline break-all" href="mailto:admin@waframing.com.au">admin@waframing.com.au</a></div>
 <div><small>Address</small><a class="inline-flex gap-2 items-center hover:underline" :href="'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(address)" target="_blank" rel="noopener"><MapPin :size="19"/>{{address}}<ArrowUpRight :size="18"/></a></div>
 </div></div></section>
 </main>
 <footer class="wrap py-8 flex justify-between items-center text-sm">© 2026 WA Framing<a class="flex gap-2" href="#home">Back to top <ArrowUp :size="18"/></a></footer>
 </template>
-
-

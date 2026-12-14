@@ -1,14 +1,15 @@
 # WA Framing
 
-Vue 3, Tailwind CSS and Vite. Run `npm ci` with Node 24, then `npm run dev`. Run `npm run build` to generate a standalone `dist/index.html`. Edit services and contact details in App.vue. Replace the placeholder phone and email before publishing. The images are illustrative.
+Use Node 24, npm ci, npm run dev and npm run build. The production page is dist/index.html. Contact details are in App.vue. Replace the phone placeholder before going live.
 
-## SiteGround
+## GitHub Actions
 
-Pushes to main build the page. Publishing is disabled by default.
+Pushes to main build the standalone page, check the contact email and save the WAFraming artifact with its SHA-256 checksum for 14 days. No hosting credentials are used. The default build has read-only access.
 
-1. Back up the site and verify the target directory. Deploy only to a dedicated static site. This replaces index.html and leaves other files intact. Check for existing WordPress or index.php routing first.
-2. In Site Tools → Devs → SSH Keys Manager, create a dedicated key and find the SSH credentials. Verify the server host key with your hosting provider. SiteGround SSH keys have site-wide access.
-3. In GitHub → Settings → Secrets and variables → Actions, add repository secrets SG_HOST (hostname), SG_USER (SSH username), SG_KEY (multiline private key), SG_KNOWN_HOSTS (verified OpenSSH known_hosts line starting with [hostname]:18765), SG_DIR (absolute remote web root). For encrypted keys also set SG_PASSPHRASE. Never commit credentials.
-4. Set the repository variable SG_DEPLOY to true only when ready. Run the workflow on main manually or push to main. Check the Actions log and the live page. Set SG_DEPLOY to false to pause future uploads.
+## Optional SiteGround release
 
-[SiteGround SFTP guide](https://www.siteground.com/kb/sftp-command-line) · [GitHub Actions secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets)
+Keep SG_EXPORT unset while staging. Only when ready to publish, set the GitHub Actions repository variable SG_EXPORT to true and run the workflow on main. Confirm the site branch contains index.html and index.sha256. Never enable GitHub Pages for this branch.
+
+In Site Tools for waframing.com.au, check Site > File Manager. Back up any existing public_html/index.html. Under Devs > Cron Jobs use a five-minute interval (*/5 * * * *) and the single command in siteground-cron.txt. Verify the absolute path, curl and sha256sum availability first. The command checks the checksum before replacing index.html and never executes downloaded code. Confirm the homepage and contact link after the first run. DNS and email are managed separately.
+
+To pause new exports, disable SG_EXPORT. To stop the server pulling the last export, disable the SiteGround cron job as well. To roll back, revert the relevant source change on main and run the workflow again.
