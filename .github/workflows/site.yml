@@ -1,0 +1,52 @@
+name: Build and publish
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: wa-framing-production
+  cancel-in-progress: false
+jobs:
+  website:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build && test -s dist/index.html
+      - name: Publish static page to SiteGround
+        if: github.ref == 'refs/heads/main' && vars.SG_DEPLOY == 'true'
+        env:
+          HOST: ${{ secrets.SG_HOST }}
+          LOGIN: ${{ secrets.SG_USER }}
+          KEY: ${{ secrets.SG_KEY }}
+          KNOWN: ${{ secrets.SG_KNOWN_HOSTS }}
+          TARGET: ${{ secrets.SG_DIR }}
+          SG_PASSPHRASE: ${{ secrets.SG_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          [[ "$HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ && "$LOGIN" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$ ]]
+          [[ "$TARGET" =~ ^/[a-zA-Z0-9_./-]+$ && "$TARGET" != *..* ]]
+          umask 077
+          tmp=$(mktemp -d)
+          eval "$(ssh-agent -s)"
+          trap 'ssh-agent -k >/dev/null; rm -f "$tmp/ask" "$tmp/hosts"; rmdir "$tmp"' EXIT
+          printf '%s\n' "$KNOWN" > "$tmp/hosts"
+          printf '%s\n' '#!/bin/sh' 'printf "%s\n" "$SG_PASSPHRASE"' > "$tmp/ask"
+          chmod 700 "$tmp/ask"
+          export SSH_ASKPASS="$tmp/ask" SSH_ASKPASS_REQUIRE=force
+          printf '%s\n' "$KEY" | tr -d '\r' | ssh-add -
+          unset KEY SG_PASSPHRASE
+          sftp -b - -P 18765 -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$tmp/hosts" "$LOGIN@$HOST" <<EOF
+          cd "$TARGET"
+          put dist/index.html .wa-$GITHUB_RUN_ID.tmp
+          chmod 644 .wa-$GITHUB_RUN_ID.tmp
+          rename .wa-$GITHUB_RUN_ID.tmp index.html
+          EOF
