@@ -1,9 +1,18 @@
 <script setup>
-import {ref,onMounted} from 'vue'
+import QuoteForm from './QuoteForm.vue'
+import {Play,Pause} from 'lucide-vue-next'
+import {ref,onMounted,watch} from 'vue'
 import {ArrowUpRight,ArrowDown,ArrowRight,ArrowLeft,ArrowUp,Menu,X,Plus,MapPin} from 'lucide-vue-next'
 import blue from './blue.webp'
 import fixing from './fixing.webp'
 import flooring from './flooring.webp'
+const quote=ref(null),film=ref(null),playing=ref(false)
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+const motion=ref(!reduced.matches && !navigator.connection?.saveData)
+function toggleFilm(){
+ if(playing.value)film.value.pause()
+ else {motion.value=true;film.value.src ||= '/frames-v1.mp4';film.value.play().catch(()=>{})}
+}
 const services=[
  {name:'Steel Wall Frames & Roof Trusses',lines:['Steel Wall Frames','& Roof Trusses'],tag:'Steel Trusses',image:blue,summary:'We install lightweight steel frames and roof trusses across Perth.',
  label:"Light gauge steel",
@@ -54,7 +63,9 @@ const links=['Home','Services','About','Contact']
 const slide=ref(0),menu=ref(false),current=ref('Home'),scrolled=ref(false),expanded=ref(-1)
 const address='32 Beenong St Wanneroo 6065 WA'
 let startX=0
+watch(slide,(i)=>{if(i)film.value.pause();else if(motion.value)film.value.play().catch(()=>{})})
 onMounted(()=>{
+ reduced.addEventListener('change',e=>{if(e.matches){motion.value=false;film.value.pause()}})
  const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('shown');observer.unobserve(e.target)}}),{threshold:.08})
  document.querySelectorAll('.reveal').forEach(el=>observer.observe(el))
  const update=()=>{
@@ -79,7 +90,8 @@ onMounted(()=>{
 <main @click="menu=false">
 <section id="home" class="relative isolate overflow-hidden flex items-center" @touchstart.passive="startX=$event.touches[0].clientX" @touchend.passive="swipe">
 <div class="scene absolute inset-0 -z-20">
-<img v-for="(s,i) in services" :key="s.name" :src="s.image" alt="" :class="{visible:i===slide}" class="absolute inset-0 size-full object-cover">
+<video ref="film" muted playsinline loop :autoplay="motion" :src="motion?'/frames-v1.mp4':undefined" :poster="blue" :class="{visible:slide===0}" @playing="playing=true" @pause="playing=false" class="absolute inset-0 size-full object-cover" aria-hidden="true"></video>
+<img v-for="(s,i) in services.slice(1)" :key="s.name" :src="s.image" alt="" :class="{visible:i+1===slide}" class="absolute inset-0 size-full object-cover">
 </div>
 <div :key="slide" class="sweep" aria-hidden="true"></div>
 <div class="shade absolute inset-0 -z-10"></div>
@@ -92,7 +104,7 @@ onMounted(()=>{
 <a href="#services" :key="slide" class="marker" @click="expanded=slide"><em></em><svg width="78" height="49"><path d="M0 0L48 48H78" fill="none" stroke="white"/></svg><strong>{{services[slide].tag}}</strong></a>
 <div class="wrap controls absolute inset-x-0 flex items-center justify-between">
 <a href="#services" class="scroll flex items-center gap-3"><span></span>Scroll to explore</a>
-<div class="flex items-center gap-3"><div class="count flex items-center gap-4 mr-4" aria-live="polite"><span class="sr-only">{{services[slide].name}}</span>0{{slide+1}}<div class="track"><div :style="{transform:'translateX('+slide*100+'%)'}"></div></div><span class="opacity-60">03</span></div>
+<div class="flex items-center gap-3"><button v-if="slide===0" class="pause" :aria-label="playing?'Pause video':'Play video'" @click="toggleFilm"><Pause v-if="playing" :size="17"/><Play v-else :size="17"/></button><div class="count flex items-center gap-4 mr-4" aria-live="polite"><span class="sr-only">{{services[slide].name}}</span>0{{slide+1}}<div class="track"><div :style="{transform:'translateX('+slide*100+'%)'}"></div></div><span class="opacity-60">03</span></div>
 <button class="circle" aria-label="Previous image" @click="move(-1)"><ArrowLeft/></button><button class="circle" aria-label="Next image" @click="move(1)"><ArrowRight/></button></div>
 </div>
 </section>
@@ -120,7 +132,7 @@ onMounted(()=>{
 <div class="handover">
 <div><h5>{{s.process}}</h5>
 <p>{{s.description}}</p></div>
-<a href="#contact" class="btn small">{{s.cta}} <ArrowUpRight :size="18"/></a>
+<a href="#contact" class="btn small" @click="quote.include(i)">{{s.cta}} <ArrowUpRight :size="18"/></a>
 </div>
 </div>
 </div>
@@ -137,14 +149,14 @@ onMounted(()=>{
 <path d="M36 290L192 212M326 290L482 212M181 92L337 14M326 172L482 94M36 172L192 94"/></svg>
 <div><div class="eyebrow">About WA Framing</div><h2>Based in Wanneroo<i>.</i></h2><p>Our team installs light gauge steel wall frames and roof trusses across Perth. Our carpenters fit doors, stairs and cabinetry. Our flooring team prepares subfloors and lays timber, carpet and tiles.</p><a href="#contact" class="mt-8 inline-flex gap-3 border-b pb-2">Talk to us <ArrowUpRight/></a></div>
 </div></section>
-<section id="contact" class="blockpad"><div class="wrap reveal">
+<section id="contact" class="blockpad"><div class="wrap contact-grid"><div class="contact-copy">
 <div class="eyebrow">Contact</div><h2>Get in touch<i>.</i></h2>
-<p>For a quote, include your suburb, plans and preferred start date.</p>
-<div class="grid md:grid-cols-2 gap-7 mt-14">
+<p>Tell us what you’re planning. For drawings or specifications, email your plans directly to our team.</p>
+<div class="grid gap-8 mt-10">
 
 <div><small>Email</small><a class="hover:underline break-all" href="mailto:admin@waframing.com.au">admin@waframing.com.au</a></div>
 <div><small>Address</small><a class="inline-flex gap-2 items-center hover:underline" :href="'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(address)" target="_blank" rel="noopener"><MapPin :size="19"/>{{address}}<ArrowUpRight :size="18"/></a></div>
-</div></div></section>
+</div></div><QuoteForm ref="quote" :services="services"/></div></section>
 </main>
 <footer class="wrap py-8 flex justify-between items-center text-sm">© 2026 WA Framing<a class="flex gap-2" href="#home">Back to top <ArrowUp :size="18"/></a></footer>
 </template>

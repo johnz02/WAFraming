@@ -13,7 +13,7 @@ Deployment is OFF unless the repository variable WA_SITEGROUND_LIVE is exactly t
 1. Confirm waframing.com.au in SiteGround Site Tools. Back up the existing homepage, check the site root and confirm it serves index.html.
 2. Under Devs > SSH Keys Manager create a dedicated deployment key. SiteGround keys allow access to the whole site. Protect main and restrict repository write access.
 3. In GitHub Settings > Secrets and variables > Actions, add repository secrets SG_HOST (SSH hostname), SG_USER (SSH username), SG_KEY (full private key), SG_PASSPHRASE (if encrypted), SG_DIR (verified absolute path ending in /waframing.com.au/public_html without trailing slash) and SG_KNOWN_HOSTS (verified OpenSSH server host key line for [hostname]:18765). Verify the host key independently with SiteGround. Keep secrets out of the repository.
-4. Set the repository variable WA_SITEGROUND_LIVE to true only at launch. Push a new commit to main. The deploy job checks the artifact and main revision, uploads a temporary file over SFTP and renames it to index.html. Check Actions and verify the live page.
+4. Set the repository variable WA_SITEGROUND_LIVE to true only at launch. Push a new commit to main. The deploy job checks the artifact and main revision, uploads the MP4 and PHP endpoint via SFTP, then replaces index.html last. Check Actions and verify the live page.
 5. To pause future deployments, set WA_SITEGROUND_LIVE to false. To roll back after launch, revert the change on main and push with deployment enabled.
 
 [SiteGround SFTP](https://www.siteground.com/kb/sftp-command-line)
