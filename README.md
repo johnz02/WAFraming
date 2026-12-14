@@ -1,15 +1,19 @@
 # WA Framing
 
-Use Node 24, npm ci, npm run dev and npm run build. The production page is dist/index.html. Contact details are in App.vue. Replace the phone placeholder before going live.
+Use Node 24, npm ci, npm run dev and npm run build. Edit contact details in App.vue. Replace the phone placeholder before launch.
 
-## GitHub Actions
+## Build and deployment
 
-Pushes to main build the standalone page, check the contact email and save the WAFraming artifact with its SHA-256 checksum for 14 days. No hosting credentials are used. The default build has read-only access.
+Pushes to main and manual workflow runs build and check dist/index.html. GitHub keeps the WAFraming artifact and its SHA-256 checksum for 14 days. Manual runs only build. No cron job, polling, GitHub Pages or separate site branch is required.
 
-## Optional SiteGround release
+Deployment is OFF unless the repository variable WA_SITEGROUND_LIVE is exactly true. Leave it unset during development. The old SG_EXPORT and SG_DEPLOY flags have no effect.
 
-Keep SG_EXPORT unset while staging. Only when ready to publish, set the GitHub Actions repository variable SG_EXPORT to true and run the workflow on main. Confirm the site branch contains index.html and index.sha256. Never enable GitHub Pages for this branch.
+## When authorised to launch
 
-In Site Tools for waframing.com.au, check Site > File Manager. Back up any existing public_html/index.html. Under Devs > Cron Jobs use a five-minute interval (*/5 * * * *) and the single command in siteground-cron.txt. Verify the absolute path, curl and sha256sum availability first. The command checks the checksum before replacing index.html and never executes downloaded code. Confirm the homepage and contact link after the first run. DNS and email are managed separately.
+1. Confirm waframing.com.au in SiteGround Site Tools. Back up the existing homepage, check the site root and confirm it serves index.html.
+2. Under Devs > SSH Keys Manager create a dedicated deployment key. SiteGround keys allow access to the whole site. Protect main and restrict repository write access.
+3. In GitHub Settings > Secrets and variables > Actions, add repository secrets SG_HOST (SSH hostname), SG_USER (SSH username), SG_KEY (full private key), SG_PASSPHRASE (if encrypted), SG_DIR (verified absolute path ending in /waframing.com.au/public_html without trailing slash) and SG_KNOWN_HOSTS (verified OpenSSH server host key line for [hostname]:18765). Verify the host key independently with SiteGround. Keep secrets out of the repository.
+4. Set the repository variable WA_SITEGROUND_LIVE to true only at launch. Push a new commit to main. The deploy job checks the artifact and main revision, uploads a temporary file over SFTP and renames it to index.html. Check Actions and verify the live page.
+5. To pause future deployments, set WA_SITEGROUND_LIVE to false. To roll back after launch, revert the change on main and push with deployment enabled.
 
-To pause new exports, disable SG_EXPORT. To stop the server pulling the last export, disable the SiteGround cron job as well. To roll back, revert the relevant source change on main and run the workflow again.
+[SiteGround SFTP](https://www.siteground.com/kb/sftp-command-line)

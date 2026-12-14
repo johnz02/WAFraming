@@ -1,4 +1,4 @@
-name: WA Framing build
+name: WA Framing build and deploy
 on:
   push:
     branches: [main]
@@ -7,7 +7,7 @@ permissions:
   contents: read
 concurrency:
   group: wa-framing-main
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -38,36 +38,51 @@ jobs:
             dist/index.sha256
           if-no-files-found: error
           retention-days: 14
-  prepare-site:
+  deploy:
     needs: build
-    if: github.ref == 'refs/heads/main' && vars.SG_EXPORT == 'true'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.WA_SITEGROUND_LIVE == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions:
-      contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
           name: WAFraming
-          path: export
-      - name: Update static files on the site branch
-        working-directory: export
+          path: dist
+      - name: Check artifact and current main revision
+        working-directory: dist
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           sha256sum -c index.sha256
-          git init -b site
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
-          gh auth setup-git
-          if git ls-remote --exit-code origin refs/heads/site; then
-            git fetch --depth=1 origin refs/heads/site
-            git reset --mixed FETCH_HEAD
-          fi
-          git add index.html index.sha256
-          if ! git diff --cached --quiet; then
-            git commit -m "Build $GITHUB_SHA"
-            git push origin HEAD:refs/heads/site
-          fi
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+      - name: Publish verified homepage via SFTP
+        env:
+          HOST: ${{ secrets.SG_HOST }}
+          LOGIN: ${{ secrets.SG_USER }}
+          KEY: ${{ secrets.SG_KEY }}
+          KNOWN: ${{ secrets.SG_KNOWN_HOSTS }}
+          TARGET: ${{ secrets.SG_DIR }}
+          SG_PASSPHRASE: ${{ secrets.SG_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          [[ "$HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ && "$LOGIN" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$ ]]
+          [[ "$TARGET" =~ ^/[a-zA-Z0-9_./-]+/waframing\.com\.au/public_html$ && "$TARGET" != *..* ]]
+          [[ -n "$KEY" && -n "$KNOWN" ]]
+          umask 077
+          tmp=$(mktemp -d)
+          eval "$(ssh-agent -s)"
+          trap 'ssh-agent -k >/dev/null; rm -f "$tmp/ask" "$tmp/hosts"; rmdir "$tmp"' EXIT
+          printf '%s\n' "$KNOWN" | tr -d '\r' > "$tmp/hosts"
+          printf '%s\n' '#!/bin/sh' 'printf "%s\n" "$SG_PASSPHRASE"' > "$tmp/ask"
+          chmod 700 "$tmp/ask"
+          export SSH_ASKPASS="$tmp/ask" SSH_ASKPASS_REQUIRE=force
+          printf '%s\n' "$KEY" | tr -d '\r' | ssh-add -
+          unset KEY SG_PASSPHRASE
+          stage=".wa-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.tmp"
+          sftp -b - -P 18765 -o ConnectTimeout=30 -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$tmp/hosts" "$LOGIN@$HOST" <<EOF
+          cd "$TARGET"
+          put dist/index.html $stage
+          chmod 644 $stage
+          rename $stage index.html
+          EOF
