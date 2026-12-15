@@ -2,7 +2,7 @@
 import QuoteForm from './QuoteForm.vue'
 import {Play,Pause} from 'lucide-vue-next'
 import {ref,onMounted,watch} from 'vue'
-import {ArrowUpRight,ArrowDown,ArrowRight,ArrowLeft,ArrowUp,Menu,X,Plus,MapPin} from 'lucide-vue-next'
+import {ArrowUpRight,ArrowDown,ArrowRight,ArrowLeft,ArrowUp,Menu,X,Plus} from 'lucide-vue-next'
 import blue from './blue.webp'
 import fixing from './fixing.webp'
 import flooring from './flooring.webp'
@@ -61,7 +61,6 @@ function swipe(e){
 }
 const links=['Home','Services','About','Contact']
 const slide=ref(0),menu=ref(false),current=ref('Home'),scrolled=ref(false),expanded=ref(-1)
-const address='32 Beenong St Wanneroo 6065 WA'
 let startX=0
 watch(slide,(i)=>{if(i)film.value.pause();else if(motion.value)film.value.play().catch(()=>{})})
 onMounted(()=>{
@@ -155,7 +154,6 @@ onMounted(()=>{
 <div class="grid gap-8 mt-10">
 
 <div><small>Email</small><a class="hover:underline break-all" href="mailto:admin@waframing.com.au">admin@waframing.com.au</a></div>
-<div><small>Address</small><a class="inline-flex gap-2 items-center hover:underline" :href="'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(address)" target="_blank" rel="noopener"><MapPin :size="19"/>{{address}}<ArrowUpRight :size="18"/></a></div>
 </div></div><QuoteForm ref="quote" :services="services"/></div></section>
 </main>
 <footer class="wrap py-8 flex justify-between items-center text-sm">© 2026 WA Framing<a class="flex gap-2" href="#home">Back to top <ArrowUp :size="18"/></a></footer>
