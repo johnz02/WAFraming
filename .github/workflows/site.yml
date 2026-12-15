@@ -26,19 +26,22 @@ jobs:
         run: |
           set -euo pipefail
           test -s index.html
+          test -s favicon.svg
+          grep -Fq 'favicon.svg' index.html
           grep -Fq 'mailto:admin@waframing.com.au' index.html
           if grep -Eq 'hello@example.com|/assets/|src="/main.js"' index.html; then exit 1; fi
           php -l enquiry.php
           test -s frames-v1.mp4
           grep -Fq 'enquiry.php' index.html
           grep -Fq 'frames-v1.mp4' index.html
-          sha256sum index.html enquiry.php frames-v1.mp4 > index.sha256
+          sha256sum index.html enquiry.php frames-v1.mp4 favicon.svg > index.sha256
           sha256sum -c index.sha256
       - uses: actions/upload-artifact@v4
         with:
           name: WAFraming
           path: |
             dist/index.html
+            dist/favicon.svg
             dist/index.sha256
             dist/enquiry.php
             dist/frames-v1.mp4
@@ -94,6 +97,9 @@ jobs:
           put dist/enquiry.php $stage.php
           chmod 644 $stage.php
           rename $stage.php enquiry.php
+          put dist/favicon.svg $stage.favicon
+          chmod 644 $stage.favicon
+          rename $stage.favicon favicon.svg
           put dist/index.html $stage
           chmod 644 $stage
           rename $stage index.html
